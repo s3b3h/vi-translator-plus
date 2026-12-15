@@ -60,6 +60,7 @@ class XboxActivity : Activity() {
     private var bitmap: Bitmap? = null
     private var running = false
     private var black = 0
+    private var askedProjection = false
     private var setupOnly = false
 
     @Volatile
@@ -345,9 +346,15 @@ class XboxActivity : Activity() {
             return
         }
         if (++black == BLACK_FRAMES) main.post {
-            // point at the way out, in words, instead of silently translating nothing
+            // The copies have no video in them, so nothing can be read from them: switch to
+            // capturing the screen (Android asks the user to allow it), once per visit, instead
+            // of silently translating nothing while the game plays smoothly.
             status.text = getString(R.string.xbox_capture_screen)
             fallback.requestFocus()
+            if (!askedProjection && !setupOnly) {
+                askedProjection = true
+                askProjection()
+            }
         }
     }
 
@@ -381,19 +388,23 @@ class XboxActivity : Activity() {
         const val DESKTOP_UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) " +
             "Chrome/142.0.0.0 Safari/537.36 Edg/142.0.0.0"
 
-        /** Every 64th pixel dark: a copy with no video in it. */
+        /**
+         * The middle of the copy all dark: no video in it. (The middle, not the whole copy:
+         * on some phones the video is black in the copies while the page around it is bright,
+         * so checking the whole copy never noticed and nothing was ever translated.)
+         */
         fun isBlack(b: Bitmap): Boolean {
             val w = b.width
             val h = b.height
-            var y = 0
-            while (y < h) {
-                var x = 0
-                while (x < w) {
+            var y = h / 4
+            while (y < h * 3 / 4) {
+                var x = w / 4
+                while (x < w * 3 / 4) {
                     val p = b.getPixel(x, y)
                     if ((p shr 16 and 255) + (p shr 8 and 255) + (p and 255) > 48) return false
-                    x += 64
+                    x += 32
                 }
-                y += 64
+                y += 32
             }
             return true
         }
