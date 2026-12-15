@@ -51,37 +51,19 @@ class OverlayService : Service() {
         val wm = getSystemService(WindowManager::class.java)
         text = TextView(this).apply {
             setTextColor(Color.WHITE)
-            textSize = 19f
+            textSize = 21f
             gravity = Gravity.CENTER
             textDirection = View.TEXT_DIRECTION_FIRST_STRONG
             setPadding(20, 10, 20, 10)
             text = getString(R.string.xbox_translation_waiting)
         }
-        val toggle = Button(this).apply {
-            this.text = getString(R.string.xbox_show_translation)
-            setOnClickListener {
-                shown = !shown
-                text.visibility = if (shown) View.VISIBLE else View.GONE
-            }
-        }
-        val close = Button(this).apply {
-            this.text = "✕"
-            setOnClickListener {
-                TranslateService.stop(this@OverlayService)
-                stopSelf()
-            }
-        }
-        val bar = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.END
-            addView(toggle)
-            addView(close)
-        }
+        // No floating bar or buttons: just the translated dialogue itself, like subtitles in
+        // the game (the base app's way). Stopping is from the notification's Stop.
         root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setBackgroundColor(0xD9120A1E.toInt())
+            gravity = Gravity.CENTER
+            setBackgroundColor(0xB3120A1E.toInt())
             addView(text)
-            addView(bar)
         }
         val params = WindowManager.LayoutParams(
             WindowManager.LayoutParams.MATCH_PARENT,
