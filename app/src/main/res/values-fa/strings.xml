@@ -89,4 +89,11 @@
         <item>Claude</item>
         <item>OpenAI</item>
     </string-array>
+    <string name="xbox_translation_here">The live translation appears here while you play.</string>
+    <string name="xbox_translation_waiting">Waiting for game text… If this stays empty, tap “Capture screen”.</string>
+    <string name="xbox_show_translation">Translation</string>
+    <string name="xbox_home">Home</string>
+    <string name="xbox_capture_short">Capture screen</string>
+    <string name="xbox_back_hint">Translation shown. Press Back again to leave the player.</string>
+    <string name="xbox_home_hint">Reading pauses while you are away from the player. Come back here to continue.</string>
 </resources>
