@@ -131,10 +131,17 @@ class XboxActivity : Activity() {
             text = getString(R.string.xbox_home)
             setOnClickListener { goHome() }
         }
+        // Reload the player in place: after toggling a VPN (Microsoft's player can claim to be
+        // offline on some networks until a VPN is on), this retries without leaving the player.
+        val reload = Button(this).apply {
+            text = getString(R.string.xbox_reload)
+            setOnClickListener { web.reload() }
+        }
         val bar = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             addView(status, LinearLayout.LayoutParams(0, -2, 1f))
             addView(showTranslation)
+            addView(reload)
             addView(home)
             addView(fallback)
         }

@@ -209,7 +209,7 @@ class XboxStream(
             XboxAuth.signOut(ctx)
             T("Signed out of Microsoft. Sign in again in Source.")
         }
-        is XboxException.SignInRefused -> T("Microsoft refused the sign-in for Remote Play. Sign in again in Source.")
+        is XboxException.SignInRefused -> T("Microsoft refused the sign-in for Remote Play. If this happens without a VPN, turn a VPN on, try connecting once, then turn it off and connect again; or sign in again in Source.")
         is XboxException.NotListed -> T("This Xbox isn't on your Microsoft account's list any more. Choose it again in Source.")
         is XboxException.NotReady -> T("The Xbox didn't get ready to stream. Check that it's on or asleep (not off), then try again.")
         is XboxException.Refused -> when (e.kind) {

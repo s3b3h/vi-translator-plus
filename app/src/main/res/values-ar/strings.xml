@@ -96,4 +96,5 @@
         <item>Claude</item>
         <item>OpenAI</item>
     </string-array>
+    <string name="xbox_reload">إعادة تحميل</string>
 </resources>
