@@ -98,4 +98,6 @@
     </string-array>
     <string name="xbox_reload">إعادة تحميل</string>
     <string name="xbox_capture_on">التقاط الشاشة شغال بالفعل</string>
+    <string name="overlay_allow">اسمح لبرنامج Plus بالظهور فوق التطبيقات، ثم اضغط الزر مرة ثانية.</string>
+    <string name="overlay_go">الحين افتح تطبيق إكس بوكس والعب، والترجمة بتظهر عائمة تحت.</string>
 </resources>

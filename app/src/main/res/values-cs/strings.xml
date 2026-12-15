@@ -98,4 +98,6 @@
     <string name="xbox_home_hint">Reading pauses while you are away from the player. Come back here to continue.</string>
     <string name="xbox_reload">Reload</string>
     <string name="xbox_capture_on">Screen capture is already on</string>
+    <string name="overlay_allow">Allow VI Translator Plus to draw over other apps, then press the button again.</string>
+    <string name="overlay_go">Now open the Xbox app and play. The translation floats at the bottom.</string>
 </resources>

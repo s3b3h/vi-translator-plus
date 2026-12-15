@@ -15,6 +15,7 @@ import app.vitranslator.phone.read.XboxAuto
 import app.vitranslator.phone.xbox.XboxActivity
 import app.vitranslator.phone.xbox.XboxAuth
 import app.vitranslator.phone.xbox.XboxConsole
+import app.vitranslator.phone.xbox.OverlayActivity
 
 /**
  * Setup's Xbox: sign in to Microsoft with a code (typed at microsoft.com/link on any device: no
@@ -57,6 +58,10 @@ class XboxLink(private val h: Host, private val redraw: () -> Unit) {
             T("Sign in with a code and choose the console once. The phone's screen can be off."), !prefs.xboxWebPlayer))
         into.addView(clientChoice(true, T("Microsoft's web player"),
             T("xbox.com's own player in the app: sign in and choose the console there. The phone's screen stays on."), prefs.xboxWebPlayer))
+        into.addView(k.button(T("Translate over the Xbox app"), primary = false) {
+            OverlayActivity.open(h.act)
+        }.apply { layoutParams = lp(10) })
+        into.addView(k.muted(T("Play in Microsoft's own Xbox app (smooth), and the translation floats over it. Android asks two permissions: draw over other apps, and capture the screen (choose Entire screen).")).apply { layoutParams = lp(4) })
         if (prefs.xboxWebPlayer) {
             webPlayer(into)
         } else {

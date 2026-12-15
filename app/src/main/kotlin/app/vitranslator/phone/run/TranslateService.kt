@@ -50,7 +50,7 @@ import java.util.concurrent.CopyOnWriteArrayList
  * says so, with Stop.
  */
 class TranslateService : Service(), PsStream.Listener, XboxStream.Listener {
-    enum class Source { PS5, XBOX, CARD }
+    enum class Source { PS5, XBOX, CARD, OVERLAY }
 
     private val main = Handler(Looper.getMainLooper())
     private var wake: PowerManager.WakeLock? = null
@@ -186,6 +186,8 @@ class TranslateService : Service(), PsStream.Listener, XboxStream.Listener {
                     Source.CARD -> startCard(prefs)
                     // (Microsoft's web player gives the frames itself, XboxActivity; else the app's own stream)
                     Source.XBOX -> if (prefs.xboxWebPlayer) Live.set(Live.State.READING, null) else startXbox(prefs)
+                    // (reading another app's screen by capture; OverlayActivity starts that)
+                    Source.OVERLAY -> Live.set(Live.State.READING, null)
                 }
             }
         }.start()
