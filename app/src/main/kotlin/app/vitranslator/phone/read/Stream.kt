@@ -65,10 +65,11 @@ data class StreamOptions(
         fun from(c: JSONObject, lowLatency: Boolean = false, xboxAutoHeight: Int = XboxAuto.HIGH): StreamOptions {
             fun int(k: String): Int? = if (c.has(k) && !c.isNull(k)) c.optInt(k, Int.MIN_VALUE).takeIf { it != Int.MIN_VALUE } else null
             fun bool(k: String) = c.has(k) && !c.isNull(k) && c.optBoolean(k, false)
+            fun boolOr(k: String, def: Boolean) = if (c.has(k) && !c.isNull(k)) c.optBoolean(k, def) else def
             return StreamOptions(
                 stats = bool("stream_stats"),
-                threaded = bool("stream_threaded"),
-                readFps = int("stream_read_fps")?.coerceIn(0, 120) ?: 0,
+                threaded = boolOr("stream_threaded", true),
+                readFps = int("stream_read_fps")?.coerceIn(0, 120) ?: 5,
                 decoder = if (c.optString("stream_decoder") == SOFTWARE) SOFTWARE else HARDWARE,
                 lowLatency = lowLatency,
                 codec = if (c.optString("stream_codec").lowercase(Locale.ROOT) in listOf("h265", "hevc")) H265 else H264,
@@ -76,7 +77,7 @@ data class StreamOptions(
                 psResolution = resolution(c, "ps5_resolution", PS_DEFAULT_RESOLUTION),
                 xboxResolution = xboxHeight(c, xboxAutoHeight),
                 bitrateKbps = int("stream_bitrate_kbps")?.coerceIn(0, 100_000) ?: 0,
-                fastRecovery = bool("stream_fast_recovery"),
+                fastRecovery = boolOr("stream_fast_recovery", true),
             )
         }
     }
