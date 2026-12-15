@@ -515,6 +515,8 @@ class MainActivity : Activity(), Live.Watcher, CoreListener, Host {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
+        // (the Xbox player's Home button asks for the home screen, not wherever we left off)
+        if (loaded) intent.getStringExtra("tab")?.let { go(it) }
         if (loaded) debugOptions(intent)
     }
 

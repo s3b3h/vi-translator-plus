@@ -50,6 +50,24 @@ class XboxActivity : Activity() {
      *  so the app never reads its own translated words back) */
     private lateinit var translation: TextView
     private lateinit var translationBox: LinearLayout
+    private lateinit var bar: LinearLayout
+    private var stripOn = true
+
+    /** the strip and buttons fade away while playing (full-size game); a tap brings them back */
+    private val hideControls = Runnable {
+        if (!setupOnly) {
+            translationBox.visibility = View.GONE
+            bar.visibility = View.GONE
+        }
+    }
+
+    private fun showControls() {
+        bar.visibility = View.VISIBLE
+        translationBox.visibility = if (stripOn && !setupOnly) View.VISIBLE else View.GONE
+        if (stripOn) showLines()
+        main.removeCallbacks(hideControls)
+        if (!setupOnly) main.postDelayed(hideControls, 5000)
+    }
     private var lastLineId = -1L
 
     /** when Back last showed the translation (a second Back soon after leaves the player) */
@@ -127,9 +145,8 @@ class XboxActivity : Activity() {
         val showTranslation = Button(this).apply {
             text = getString(R.string.xbox_show_translation)
             setOnClickListener {
-                translationBox.visibility =
-                    if (translationBox.visibility == View.VISIBLE) View.GONE else View.VISIBLE
-                if (translationBox.visibility == View.VISIBLE) showLines()
+                stripOn = !stripOn
+                showControls()
             }
         }
         val home = Button(this).apply {
@@ -142,7 +159,7 @@ class XboxActivity : Activity() {
             text = getString(R.string.xbox_reload)
             setOnClickListener { web.reload() }
         }
-        val bar = LinearLayout(this).apply {
+        bar = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             addView(status, LinearLayout.LayoutParams(0, -2, 1f))
             addView(showTranslation)
@@ -181,6 +198,11 @@ class XboxActivity : Activity() {
         root.addView(bar, LinearLayout.LayoutParams(-1, -2))
         root.clearOfSystemBars()
         setContentView(root)
+        // a tap on the game brings the strip and buttons back for a few seconds
+        web.setOnTouchListener { _, _ ->
+            if (!setupOnly && bar.visibility != View.VISIBLE) showControls()
+            false
+        }
 
         if (Build.VERSION.SDK_INT >= 33) {
             onBackInvokedDispatcher.registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_DEFAULT) { back() }
@@ -195,6 +217,7 @@ class XboxActivity : Activity() {
         } else {
             TranslateService.start(this, TranslateService.Source.XBOX)
             main.post(linesTick)
+            showControls()
         }
     }
 
@@ -262,6 +285,7 @@ class XboxActivity : Activity() {
         Toast.makeText(this, R.string.xbox_home_hint, Toast.LENGTH_LONG).show()
         val i = Intent(this, app.vitranslator.phone.ui.MainActivity::class.java)
             .addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT)
+            .putExtra("tab", "home")
         startActivity(i)
     }
 
@@ -281,9 +305,9 @@ class XboxActivity : Activity() {
     private fun back() {
         if (!setupOnly) {
             val now = System.currentTimeMillis()
-            if (translationBox.visibility != View.VISIBLE || now - backShownAt > 3000) {
-                translationBox.visibility = View.VISIBLE
-                showLines()
+            if (bar.visibility != View.VISIBLE || now - backShownAt > 3000) {
+                stripOn = true
+                showControls()
                 backShownAt = now
                 Toast.makeText(this, R.string.xbox_back_hint, Toast.LENGTH_SHORT).show()
                 return
