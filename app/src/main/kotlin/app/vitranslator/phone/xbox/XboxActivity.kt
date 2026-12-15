@@ -53,12 +53,10 @@ class XboxActivity : Activity() {
     private lateinit var bar: LinearLayout
     private var stripOn = true
 
-    /** the strip and buttons fade away while playing (full-size game); a tap brings them back */
+    /** only the buttons fade away while playing; the translation strip stays until the user
+     *  hides it with the Translation button. A tap brings the buttons back. */
     private val hideControls = Runnable {
-        if (!setupOnly) {
-            translationBox.visibility = View.GONE
-            bar.visibility = View.GONE
-        }
+        if (!setupOnly) bar.visibility = View.GONE
     }
 
     private fun showControls() {
