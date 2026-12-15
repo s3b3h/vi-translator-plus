@@ -97,4 +97,5 @@
     <string name="xbox_back_hint">Translation shown. Press Back again to leave the player.</string>
     <string name="xbox_home_hint">Reading pauses while you are away from the player. Come back here to continue.</string>
     <string name="xbox_reload">Reload</string>
+    <string name="xbox_capture_on">Screen capture is already on</string>
 </resources>

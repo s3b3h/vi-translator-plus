@@ -88,6 +88,10 @@ class TranslateService : Service(), PsStream.Listener, XboxStream.Listener {
                 stopSelf()
                 return START_NOT_STICKY
             }
+            ACTION_STOP_PROJECTION -> {
+                stopProjection()
+                return START_NOT_STICKY
+            }
             ACTION_PROJECT -> {
                 foreground(true)
                 val code = intent.getIntExtra(EXTRA_CODE, 0)
@@ -453,6 +457,7 @@ class TranslateService : Service(), PsStream.Listener, XboxStream.Listener {
         private const val NOTIFICATION = 1
         private const val ACTION_STOP = "app.vitranslator.phone.STOP"
         private const val ACTION_PROJECT = "app.vitranslator.phone.PROJECT"
+        private const val ACTION_STOP_PROJECTION = "app.vitranslator.phone.STOP_PROJECT"
         private const val EXTRA_SOURCE = "source"
         private const val EXTRA_CODE = "code"
         private const val EXTRA_DATA = "data"
@@ -476,6 +481,12 @@ class TranslateService : Service(), PsStream.Listener, XboxStream.Listener {
                 Intent(c, TranslateService::class.java).setAction(ACTION_PROJECT)
                     .putExtra(EXTRA_CODE, code).putExtra(EXTRA_DATA, data).putExtra(EXTRA_RECT, rect),
             )
+        }
+
+        /** Stop capturing this app's screen (leaving the player: else it captures the home
+         *  screen's own preview, over and over). */
+        fun stopProjection(c: Context) {
+            c.startService(Intent(c, TranslateService::class.java).setAction(ACTION_STOP_PROJECTION))
         }
 
         fun stop(c: Context) {

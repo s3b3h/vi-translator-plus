@@ -97,4 +97,5 @@
         <item>OpenAI</item>
     </string-array>
     <string name="xbox_reload">Reload</string>
+    <string name="xbox_capture_on">Screen capture is already on</string>
 </resources>

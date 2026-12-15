@@ -79,6 +79,7 @@ class XboxActivity : Activity() {
     private var running = false
     private var black = 0
     private var askedProjection = false
+    private var projecting = false
     private var setupOnly = false
 
     @Volatile
@@ -140,7 +141,12 @@ class XboxActivity : Activity() {
         // was ever translated, with no way for the user to switch.
         fallback = Button(this).apply {
             text = getString(R.string.xbox_capture_short)
-            setOnClickListener { askProjection() }
+            setOnClickListener {
+                if (projecting) {
+                    Toast.makeText(this@XboxActivity, R.string.xbox_capture_on, Toast.LENGTH_SHORT).show()
+                    showControls()
+                } else askProjection()
+            }
         }
         val showTranslation = Button(this).apply {
             text = getString(R.string.xbox_show_translation)
@@ -282,6 +288,12 @@ class XboxActivity : Activity() {
      * copies are of this window: that is why the translation also lives inside the player.
      */
     private fun goHome() {
+        // stop capturing first: left running, it captures the home screen's own preview in a loop
+        if (projecting) {
+            TranslateService.stopProjection(this)
+            projecting = false
+            askedProjection = false
+        }
         Toast.makeText(this, R.string.xbox_home_hint, Toast.LENGTH_LONG).show()
         val i = Intent(this, app.vitranslator.phone.ui.MainActivity::class.java)
             .addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT)
@@ -394,6 +406,7 @@ class XboxActivity : Activity() {
         if (requestCode == REQ_PROJECTION && resultCode == RESULT_OK && data != null) {
             val loc = IntArray(2)
             web.getLocationOnScreen(loc)
+            projecting = true
             TranslateService.project(this, resultCode, data, Rect(loc[0], loc[1], loc[0] + web.width, loc[1] + web.height))
         }
     }
@@ -437,7 +450,11 @@ class XboxActivity : Activity() {
 
         /** The player, to play and translate. */
         fun open(c: Context) {
-            c.startActivity(Intent(c, XboxActivity::class.java))
+            // the same player again (same session), not a second copy of it
+            c.startActivity(
+                Intent(c, XboxActivity::class.java)
+                    .addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT or Intent.FLAG_ACTIVITY_SINGLE_TOP),
+            )
         }
 
         /** The player only to sign in and choose the console (Setup): nothing is read. */

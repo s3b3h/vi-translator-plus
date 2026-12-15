@@ -97,4 +97,5 @@
         <item>OpenAI</item>
     </string-array>
     <string name="xbox_reload">إعادة تحميل</string>
+    <string name="xbox_capture_on">التقاط الشاشة شغال بالفعل</string>
 </resources>
