@@ -5,15 +5,15 @@ import java.util.Locale
 
 /**
  * The Remote Play stream's options (the shared core's "Streaming" settings, config.json's `stream_*`).
- * Each one's default is the stream as it was before them.
+ * The defaults are the smoother own-player ones: threaded frames, reading capped at 5 fps, fast recovery.
  */
 data class StreamOptions(
     /** the stream line over the preview: fps received / decoded / shown, decode time, lost frames, bitrate … */
     val stats: Boolean = false,
     /** the decoder's thread only hands a frame over (the latest; older ones dropped): copying and reading it happen elsewhere */
-    val threaded: Boolean = false,
+    val threaded: Boolean = true,
     /** at most this many frames a second turned into a picture for reading (0: as the core paces the reading) */
-    val readFps: Int = 0,
+    val readFps: Int = 5,
     /** "hardware" (the phone's MediaCodec decoder) or "software" (MediaCodec's own software decoder) */
     val decoder: String = HARDWARE,
     /** the hardware decoder's low-latency mode (Android 11's KEY_LOW_LATENCY and the vendors' keys): this app's own switch */
@@ -28,7 +28,7 @@ data class StreamOptions(
     /** the stream's bitrate in kbps (0: the console's default for the resolution) */
     val bitrateKbps: Int = 0,
     /** a keyframe asked for at once after lost frames or decode errors */
-    val fastRecovery: Boolean = false,
+    val fastRecovery: Boolean = true,
 ) {
     val software get() = decoder == SOFTWARE
     val h265 get() = codec == H265

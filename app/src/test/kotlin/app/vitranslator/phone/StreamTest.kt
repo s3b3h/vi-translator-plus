@@ -11,11 +11,13 @@ import org.junit.Test
 
 class StreamTest {
     @Test
-    fun noSettingsIsTheStreamAsBefore() {
+    fun noSettingsIsTheSmootherDefaults() {
         val o = StreamOptions.from(JSONObject())
         assertEquals(StreamOptions(), o)
-        assertFalse(o.stats || o.threaded || o.fastRecovery || o.software || o.h265 || o.lowLatency)
-        assertEquals(0L, o.readIntervalMs)
+        assertFalse(o.stats || o.software || o.h265 || o.lowLatency)
+        assertTrue(o.threaded && o.fastRecovery)
+        assertEquals(5, o.readFps)
+        assertEquals(200L, o.readIntervalMs)
         assertEquals(0, o.bitrateKbps)
         assertEquals(30, o.fps)
     }
@@ -80,7 +82,7 @@ class StreamTest {
         assertEquals(StreamOptions.H264, o.codec)
         assertEquals(30, o.fps)
         assertEquals(0, o.bitrateKbps)
-        assertEquals(0, o.readFps)
+        assertEquals(5, o.readFps)
     }
 
     @Test
