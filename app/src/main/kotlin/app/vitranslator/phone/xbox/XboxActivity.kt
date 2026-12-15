@@ -85,7 +85,11 @@ class XboxActivity : Activity() {
             userAgentString = DESKTOP_UA
             useWideViewPort = true
             loadWithOverviewMode = true
+            // Microsoft's player can cache its own "you're offline" shell in a fresh profile and
+            // then show it for ever, VPN or not: always load the player fresh instead.
+            cacheMode = android.webkit.WebSettings.LOAD_NO_CACHE
         }
+        web.clearCache(true)
         CookieManager.getInstance().setAcceptThirdPartyCookies(web, true)
         web.webChromeClient = WebChromeClient()
         web.webViewClient = object : WebViewClient() {
