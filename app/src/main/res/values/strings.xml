@@ -31,6 +31,13 @@
     <string name="xbox_capture_screen">The video can\'t be read: capture the screen</string>
     <string name="xbox_setup_status">Sign in, then choose your Xbox. Back when done.</string>
     <string name="xbox_status">Read %1$d frames (%2$s)</string>
+    <string name="xbox_translation_here">The live translation appears here while you play.</string>
+    <string name="xbox_translation_waiting">Waiting for game text… If this stays empty, tap “Capture screen”.</string>
+    <string name="xbox_show_translation">Translation</string>
+    <string name="xbox_home">Home</string>
+    <string name="xbox_capture_short">Capture screen</string>
+    <string name="xbox_back_hint">Translation shown. Press Back again to leave the player.</string>
+    <string name="xbox_home_hint">Reading pauses while you are away from the player. Come back here to continue.</string>
 
     <string name="step_tv">2. Connect a TV</string>
     <string name="tv_hint">Open VI Translator on the TV (Android TV, LG or Samsung): it shows a 6-digit code.</string>

@@ -20,7 +20,8 @@ val nativeLibs = rootProject.file("native/out/jniLibs")
 
 // -PrequireNative: fail if the native libraries are missing (CI and release builds)
 if (findProperty("requireNative") != null) {
-    for (abi in listOf("arm64-v8a", "armeabi-v7a")) for (lib in listOf("libchiaki-jni.so", "libvit-uvc.so", "libvit-jpeg.so", "libvi_translator_ffi.so")) {
+    // (this fork is for the owner's Galaxy S23 FE: arm64 only, so the APK is much smaller)
+    for (abi in listOf("arm64-v8a")) for (lib in listOf("libchiaki-jni.so", "libvit-uvc.so", "libvit-jpeg.so", "libvi_translator_ffi.so")) {
         val so = nativeLibs.resolve("$abi/$lib")
         if (!so.exists()) throw GradleException("$so is missing: run native/build.sh first (VIT_CORE_DIR for the core)")
     }
@@ -38,9 +39,9 @@ android {
         versionCode = appVersionCode
         versionName = appVersion
         ndk {
-            // phones (arm64, and armeabi-v7a for those whose system is 32-bit, like some Galaxy A
-            // models) and the emulator (x86_64); native/build.sh builds the same ones
-            abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64")
+            // arm64 only (Galaxy S23 FE and every modern phone): a much smaller APK to download
+            // and install. native/build.sh is told ABIS=arm64-v8a in CI to match.
+            abiFilters += listOf("arm64-v8a")
         }
     }
 
@@ -61,6 +62,9 @@ android {
     productFlavors {
         create("github") {
             dimension = "store"
+            // "Plus": installs BESIDE the original app (different package), so Android never
+            // refuses it over a different signing key, and the original stays as a fallback.
+            applicationIdSuffix = ".plus"
             buildConfigField("boolean", "SELF_UPDATE", "true")
         }
         create("play") {

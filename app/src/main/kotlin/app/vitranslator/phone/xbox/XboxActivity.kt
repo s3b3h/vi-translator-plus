@@ -26,6 +26,7 @@ import android.webkit.WebViewClient
 import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.TextView
+import android.widget.Toast
 import app.vitranslator.phone.App
 import app.vitranslator.phone.Lang
 import app.vitranslator.phone.R
@@ -44,6 +45,15 @@ class XboxActivity : Activity() {
     private lateinit var web: WebView
     private lateinit var status: TextView
     private lateinit var fallback: Button
+
+    /** the live translation, under the player (never over it: the copies are of the player alone,
+     *  so the app never reads its own translated words back) */
+    private lateinit var translation: TextView
+    private lateinit var translationBox: LinearLayout
+    private var lastLineId = -1L
+
+    /** when Back last showed the translation (a second Back soon after leaves the player) */
+    private var backShownAt = 0L
     private val main = Handler(Looper.getMainLooper())
     private val thread = HandlerThread("xbox-capture").apply { start() }
     private val capture = Handler(thread.looper)
@@ -102,15 +112,51 @@ class XboxActivity : Activity() {
             setPadding(16, 8, 16, 8)
             textSize = 12f
         }
+        // Always offered (not only after black copies): on some phones the video is black in the
+        // copies while the page around it is bright, so the black check never fired and nothing
+        // was ever translated, with no way for the user to switch.
         fallback = Button(this).apply {
-            text = getString(R.string.xbox_capture_screen)
-            visibility = View.GONE
+            text = getString(R.string.xbox_capture_short)
             setOnClickListener { askProjection() }
+        }
+        val showTranslation = Button(this).apply {
+            text = getString(R.string.xbox_show_translation)
+            setOnClickListener {
+                translationBox.visibility =
+                    if (translationBox.visibility == View.VISIBLE) View.GONE else View.VISIBLE
+                if (translationBox.visibility == View.VISIBLE) showLines()
+            }
+        }
+        val home = Button(this).apply {
+            text = getString(R.string.xbox_home)
+            setOnClickListener { goHome() }
         }
         val bar = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
-            addView(status)
+            addView(status, LinearLayout.LayoutParams(0, -2, 1f))
+            addView(showTranslation)
+            addView(home)
             addView(fallback)
+        }
+        translation = TextView(this).apply {
+            setTextColor(Color.WHITE)
+            textSize = 20f
+            gravity = android.view.Gravity.CENTER
+            textDirection = View.TEXT_DIRECTION_FIRST_STRONG
+            setPadding(20, 12, 20, 12)
+            text = getString(R.string.xbox_translation_waiting)
+        }
+        translationBox = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setBackgroundColor(0xE6120A1E.toInt())
+            addView(TextView(this@XboxActivity).apply {
+                text = getString(R.string.xbox_translation_here)
+                setTextColor(0xFFB9A8D9.toInt())
+                textSize = 11f
+                gravity = android.view.Gravity.CENTER
+                setPadding(16, 6, 16, 0)
+            })
+            addView(translation)
         }
         // (the bar is under the player, not over it: the copies are of the player alone, so the app
         // never reads its own words)
@@ -119,6 +165,7 @@ class XboxActivity : Activity() {
             setBackgroundColor(Color.BLACK)
         }
         root.addView(web, LinearLayout.LayoutParams(-1, 0, 1f))
+        root.addView(translationBox, LinearLayout.LayoutParams(-1, -2))
         root.addView(bar, LinearLayout.LayoutParams(-1, -2))
         root.clearOfSystemBars()
         setContentView(root)
@@ -129,7 +176,14 @@ class XboxActivity : Activity() {
         if (savedInstanceState == null) web.loadUrl(URL) else web.restoreState(savedInstanceState)
         // (opened from Setup only to sign in and choose the console: nothing is read or translated)
         setupOnly = intent.getBooleanExtra(EXTRA_SETUP, false)
-        if (setupOnly) status.text = getString(R.string.xbox_setup_status) else TranslateService.start(this, TranslateService.Source.XBOX)
+        if (setupOnly) {
+            status.text = getString(R.string.xbox_setup_status)
+            translationBox.visibility = View.GONE
+            fallback.visibility = View.GONE
+        } else {
+            TranslateService.start(this, TranslateService.Source.XBOX)
+            main.post(linesTick)
+        }
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
@@ -141,14 +195,62 @@ class XboxActivity : Activity() {
         super.onResume()
         web.onResume()
         running = true
-        if (!setupOnly) capture.post(tick)
+        if (!setupOnly) {
+            capture.post(tick)
+            main.removeCallbacks(linesTick)
+            main.post(linesTick)
+        }
     }
 
     override fun onPause() {
         running = false
         capture.removeCallbacks(tick)
+        main.removeCallbacks(linesTick)
         web.onPause()
         super.onPause()
+    }
+
+    /** The newest translated lines, refreshed while the player is open. */
+    private val linesTick = object : Runnable {
+        override fun run() {
+            if (!running || setupOnly) return
+            showLines()
+            main.postDelayed(this, 600)
+        }
+    }
+
+    private fun showLines() {
+        try {
+            val lines = App.core.lines(3).filter { it.translated.isNotBlank() }
+            val newest = lines.lastOrNull()
+            if (newest == null) {
+                if (lastLineId != -1L) {
+                    lastLineId = -1L
+                    translation.text = getString(R.string.xbox_translation_waiting)
+                }
+                return
+            }
+            if (newest.id == lastLineId) return
+            lastLineId = newest.id
+            // the newest line big, the one before it above in smaller type
+            val before = lines.dropLast(1).lastOrNull()?.translated
+            translation.text = if (before.isNullOrBlank()) newest.translated else before + "\n" + newest.translated
+        } catch (e: Throwable) {
+            // (the core not ready yet: the next tick tries again)
+        }
+    }
+
+    /**
+     * Home, without closing the player: the main screen comes to the front and this player stays
+     * behind it, so returning (Back, or Start translating) resumes the same session instead of
+     * signing in and choosing the console all over again. Reading pauses meanwhile, because the
+     * copies are of this window: that is why the translation also lives inside the player.
+     */
+    private fun goHome() {
+        Toast.makeText(this, R.string.xbox_home_hint, Toast.LENGTH_LONG).show()
+        val i = Intent(this, app.vitranslator.phone.ui.MainActivity::class.java)
+            .addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT)
+        startActivity(i)
     }
 
     override fun onDestroy() {
@@ -158,8 +260,23 @@ class XboxActivity : Activity() {
         super.onDestroy()
     }
 
-    /** Back: the player's page back, else leave. */
+    /**
+     * Back, one step at a time. The player's page is a single-page app with almost no history,
+     * so the old Back went straight out of Remote Play. Now: first Back shows the live
+     * translation inside the player (and stays in the game); a second Back soon after leaves.
+     * In Setup (signing in only) Back leaves at once, as before.
+     */
     private fun back() {
+        if (!setupOnly) {
+            val now = System.currentTimeMillis()
+            if (translationBox.visibility != View.VISIBLE || now - backShownAt > 3000) {
+                translationBox.visibility = View.VISIBLE
+                showLines()
+                backShownAt = now
+                Toast.makeText(this, R.string.xbox_back_hint, Toast.LENGTH_SHORT).show()
+                return
+            }
+        }
         if (web.canGoBack()) web.goBack() else finish()
     }
 
@@ -213,11 +330,14 @@ class XboxActivity : Activity() {
     private fun noteBlack(isBlack: Boolean) {
         if (!loaded) return
         if (!isBlack) {
-            if (black >= BLACK_FRAMES) main.post { fallback.visibility = View.GONE }
             black = 0
             return
         }
-        if (++black == BLACK_FRAMES) main.post { fallback.visibility = View.VISIBLE }
+        if (++black == BLACK_FRAMES) main.post {
+            // point at the way out, in words, instead of silently translating nothing
+            status.text = getString(R.string.xbox_capture_screen)
+            fallback.requestFocus()
+        }
     }
 
     private fun askProjection() {
@@ -233,7 +353,6 @@ class XboxActivity : Activity() {
             val loc = IntArray(2)
             web.getLocationOnScreen(loc)
             TranslateService.project(this, resultCode, data, Rect(loc[0], loc[1], loc[0] + web.width, loc[1] + web.height))
-            fallback.visibility = View.GONE
         }
     }
 

@@ -31,6 +31,13 @@
     <string name="xbox_capture_screen">تعذّرت قراءة الفيديو: التقط الشاشة</string>
     <string name="xbox_setup_status">سجّل الدخول ثم اختر جهاز Xbox، وارجع عند الانتهاء.</string>
     <string name="xbox_status">قُرئ %1$d إطارًا (%2$s)</string>
+    <string name="xbox_translation_here">تظهر الترجمة المباشرة هنا أثناء اللعب.</string>
+    <string name="xbox_translation_waiting">بانتظار نص من اللعبة… إذا بقي هذا فارغًا اضغط «التقاط الشاشة».</string>
+    <string name="xbox_show_translation">الترجمة</string>
+    <string name="xbox_home">الرئيسية</string>
+    <string name="xbox_capture_short">التقاط الشاشة</string>
+    <string name="xbox_back_hint">ظهرت الترجمة. اضغط رجوع مرة ثانية للخروج من المشغّل.</string>
+    <string name="xbox_home_hint">تتوقف القراءة أثناء ابتعادك عن المشغّل. ارجع هنا للمتابعة.</string>
 
     <string name="step_tv">2. اربط شاشة</string>
     <string name="tv_hint">افتح VI Translator على الشاشة (Android TV أو LG أو Samsung): يظهر رمز من 6 أرقام.</string>

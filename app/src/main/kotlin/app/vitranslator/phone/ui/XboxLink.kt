@@ -30,6 +30,14 @@ class XboxLink(private val h: Host, private val redraw: () -> Unit) {
     private var code: XboxAuth.DeviceCode? = null
     private var codeError: String? = null
 
+    /** asking Microsoft for a code right now (the button says so, instead of looking dead) */
+    @Volatile
+    private var requesting = false
+
+    /** which ask is current: a late answer to an older, timed-out ask is ignored */
+    @Volatile
+    private var requestId = 0
+
     @Volatile
     private var cancelled = false
 
@@ -66,6 +74,7 @@ class XboxLink(private val h: Host, private val redraw: () -> Unit) {
             into.addView(k.muted("2. " + T("Settings › General › Power options: choose Sleep, so the player can wake the console.")))
             into.addView(k.muted("3. " + T("Sign in on the Xbox with the same Microsoft account as in the player.")))
             into.addView(k.callout(T("The phone streams the Xbox's picture only to read it (no sound, no controller: keep playing with your controller on the Xbox). The phone's screen can be off.")).apply { layoutParams = lp(12) })
+            into.addView(k.callout(T("Where the translation shows: on Home, under Live translations (the full-screen icon makes it big), and on a connected TV. With Microsoft's web player it also shows inside the player, under the game.")).apply { layoutParams = lp(8) })
         }
     }
 
@@ -128,7 +137,16 @@ class XboxLink(private val h: Host, private val redraw: () -> Unit) {
         if (dc == null) {
             c.addView(k.muted(T("You'll get a short code to enter at microsoft.com/link, on this phone or any other device. No password is typed in this app.")))
             codeError?.let { c.addView(k.callout(it, k.warn).apply { layoutParams = lp(8) }) }
-            c.addView(k.button(T("Get a sign-in code"), primary = true) { getCode() }.apply { layoutParams = lp(10) })
+            if (requesting) {
+                c.addView(k.callout(T("Asking Microsoft for a code…")).apply { layoutParams = lp(8) })
+            }
+            c.addView(k.button(if (requesting) T("Asking Microsoft…") else T("Get a sign-in code"), primary = true) {
+                if (!requesting) getCode()
+            }.apply {
+                layoutParams = lp(10)
+                isEnabled = !requesting
+                alpha = if (requesting) 0.55f else 1f
+            })
             return c
         }
         c.addView(k.muted(T("Go to {url} and enter this code, then sign in with the Microsoft account of your Xbox:", "url" to dc.verificationUri.removePrefix("https://"))))
@@ -167,10 +185,30 @@ class XboxLink(private val h: Host, private val redraw: () -> Unit) {
     private fun getCode() {
         codeError = null
         cancelled = false
+        requesting = true
+        val id = ++requestId
+        redraw()
+        // Watchdog: if Microsoft (or the core library) never answers, say so and let the user
+        // retry, instead of the button looking like it does nothing at all.
+        h.io {
+            Thread.sleep(30_000)
+            if (requesting && requestId == id) {
+                h.ui {
+                    if (requesting && requestId == id) {
+                        requesting = false
+                        requestId++
+                        codeError = T("Microsoft didn't answer within 30 seconds. Check the internet connection (try Wi-Fi and mobile data), then get a code again.")
+                        redraw()
+                    }
+                }
+            }
+        }
         h.io {
             try {
                 val dc = XboxAuth.requestCode()
+                if (requestId != id) return@io
                 h.ui {
+                    requesting = false
                     code = dc
                     redraw()
                 }
@@ -184,8 +222,13 @@ class XboxLink(private val h: Host, private val redraw: () -> Unit) {
                         if (r == XboxAuth.SignIn.Done) listConsoles()
                     }
                 }
-            } catch (e: Exception) {
+            } catch (e: Throwable) {
+                // Throwable, not only Exception: if the core's native library can't load on this
+                // phone (UnsatisfiedLinkError), the old code died silently and the button looked
+                // dead. Now the reason is shown on screen.
+                if (requestId != id) return@io
                 h.ui {
+                    requesting = false
                     codeError = T("Couldn't reach Microsoft: {error}", "error" to (e.message ?: e.toString()))
                     redraw()
                 }
@@ -251,7 +294,7 @@ class XboxLink(private val h: Host, private val redraw: () -> Unit) {
         h.io {
             val result = try {
                 Result.success(XboxAuth.account(h.act).consoles().map { XboxConsole.of(it) })
-            } catch (e: Exception) {
+            } catch (e: Throwable) {
                 Result.failure(e)
             }
             h.ui {
@@ -304,5 +347,7 @@ class XboxLink(private val h: Host, private val redraw: () -> Unit) {
     fun close() {
         cancelled = true
         code = null
+        requesting = false
+        requestId++
     }
 }

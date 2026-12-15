@@ -18,7 +18,7 @@ import java.net.URL
  * same key as the installed app, so a replaced file can't get in.
  */
 object Updater {
-    private const val LATEST = "https://api.github.com/repos/vi-translator/vi-translator-android/releases/latest"
+    private const val LATEST = "https://api.github.com/repos/s3b3h/vi-translator-plus/releases/latest"
 
     /** At most this often (the GitHub API limits callers without an account). */
     private const val CHECK_EVERY_MS = 6 * 60 * 60 * 1000L
@@ -57,7 +57,7 @@ object Updater {
         val version = o.optString("tag_name").removePrefix("v")
         if (!newer(version, current)) return null
         val assets = o.optJSONArray("assets") ?: return null
-        val name = "vi-translator-android-$version.apk"
+        val name = "vi-translator-plus-$version.apk"
         for (i in 0 until assets.length()) {
             val a = assets.getJSONObject(i)
             if (a.optString("name") == name) return Release(version, a.optString("browser_download_url"))
